@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: bill
-    targetRevision: "v2026.11.11-release-48ac679"
+    targetRevision: "v2026.11.12-release-cea4724"
     helm:
       releaseName: bill
       valuesObject:
