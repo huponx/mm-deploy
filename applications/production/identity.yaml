@@ -46,6 +46,8 @@ spec:
               # TLS
               GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
               GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+              # Open Registration URL (optional)
+              IDENTITY_REGISTRATION_ENABLED: "true"
           # Existing Secrets, never in git: created by mm-ansible (`k8s_secrets`, values in its vault). The signing key
           # Secret `identity-signing-key` (key signing.pem) is mounted by the chart.
           secrets:
