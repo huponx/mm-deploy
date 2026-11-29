@@ -34,6 +34,8 @@ spec:
             host: "momofamily.top"
             tls: true
             tlsSecretName: "portal-tls"
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
           autoscaling:
             enabled: true
             minReplicas: 1

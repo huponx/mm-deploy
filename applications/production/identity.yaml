@@ -65,6 +65,8 @@ spec:
             host: "auth.momofamily.top"
             tls: true
             tlsSecretName: "identity-tls"
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
           autoscaling:
             enabled: true
             minReplicas: 1
