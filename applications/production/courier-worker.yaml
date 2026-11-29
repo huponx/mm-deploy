@@ -31,10 +31,11 @@ spec:
               # Web Push: the contact the push services may write to and the PUBLIC key (the same as courier's); the private key is a Secret.
               VAPID_SUBJECT: "mailto:home.annoucement@gmail.com"
               VAPID_PUBLIC_KEY: "BPFU2LQbJTF2uwXRycGGZfkKnPHFC_kxumt6vghkOtt6dbhukQv5e9etUCqdy4ESPOrYAHgIFJQTxP1RUKJp-io"
-              SMTP_HOST: "smtp.gmail.com"
+              # Mail goes out through Brevo from our own domain (SPF, DKIM and DMARC of momofamily.top in Cloudflare): a free Gmail
+              # account sending automatic mail lands in the spam folder. The SMTP login and key are in the Secret brevo-smtp-credentials.
+              SMTP_HOST: "smtp-relay.brevo.com"
               SMTP_PORT: "587"
-              SMTP_USER: "home.annoucement@gmail.com"
-              SMTP_FROM: "MMFamily <home.annoucement@gmail.com>"
+              SMTP_FROM: "MoMoFamily <noreply@momofamily.top>"
               # name and logo at the top of every HTML mail (same name as IDENTITY_MFA_ISSUER_NAME; the logo is served by identity); a caller can override both
               MAIL_BRAND: "MoMoFamily"
               MAIL_LOGO_URL: "https://auth.momofamily.top/logo-mail.png"
@@ -48,8 +49,11 @@ spec:
             - name: VAPID_PRIVATE_KEY
               secretName: courier-vapid
               key: private-key
+            - name: SMTP_USER
+              secretName: brevo-smtp-credentials
+              key: user
             - name: SMTP_PASSWORD
-              secretName: gmail-smtp-credentials
+              secretName: brevo-smtp-credentials
               key: password
             - name: TELEGRAM_BOT_TOKEN
               secretName: telegram-hung.phamqk-credentials
