@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: courier
-    targetRevision: "v2026.11.15-release-afaa679"
+    targetRevision: "v2026.11.16-release-3811d20"
     helm:
       releaseName: courier
       valuesObject:
