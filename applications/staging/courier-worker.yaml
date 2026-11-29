@@ -34,7 +34,7 @@ spec:
               SMTP_HOST: "smtp.gmail.com"
               SMTP_PORT: "587"
               SMTP_USER: "home.annoucement@gmail.com"
-              SMTP_FROM: "MMFamily <home.annoucement@gmail.com>"
+              SMTP_FROM: "MoMoFamily <home.annoucement@gmail.com>"
               # name and logo at the top of every HTML mail (same name as IDENTITY_MFA_ISSUER_NAME; the logo is served by identity); a caller can override both
               MAIL_BRAND: "Example"
               MAIL_LOGO_URL: "https://auth.staging.example.com/logo-mail.png"
