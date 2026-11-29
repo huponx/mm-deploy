@@ -33,6 +33,8 @@ spec:
             host: "bill.momofamily.top"
             tls: true
             tlsSecretName: "bill-tls"
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
           autoscaling:
             enabled: true
             minReplicas: 1
