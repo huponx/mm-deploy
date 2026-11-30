@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: workspace
-    targetRevision: "1.20261130.1-main-57dfd4c"
+    targetRevision: "v2026.11.1-release-6162f79"
     helm:
       releaseName: workspace
       valuesObject:
