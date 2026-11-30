@@ -10,6 +10,12 @@ infra-services/<env>/  plain manifests of one environment (namespace, ExternalNa
 .github/workflows/ ci, diff, cve, pr-title, automerge, bump-revision (thin callers: the logic lives in huponx/actions)
 ```
 
+## Redis
+
+`courier` (the work queue and the bell) and `finance` (realtime events between devices) use the external Redis
+(`redis-external.infrastructure.svc.cluster.local:6379`, password from the secret `redis-local-credentials`): `REDIS_HOST`,
+`REDIS_PORT` and `REDIS_PASSWORD` in their Applications. Finance still runs when Redis is down (no realtime push), courier's queue does not.
+
 ## Deploy a new version
 
 The service repo publishes a chart version to GHCR, then `spec.source.targetRevision` of its Application must point to it. Either:
@@ -40,6 +46,14 @@ The CI/CD of a service (for example courier, flows `main`, `staging` and `produc
 ### dictionary and dictionary-worker
 
 `applications/<env>/dictionary.yaml` is the gRPC API; `dictionary-worker.yaml` runs the export jobs and the cleanup (an HTTP health port only, no Service, no identity settings, autoscaling by CPU). Both come from the `dictionary` repo (two apps in its `ci.yaml`, so two deployment PRs per release) and both mount the PVC `dictionary-files` (`mm-ansible`, tag `pvc`): the worker writes the parts in `exports/` and reads `images/` and `audio/`, the API streams the parts and writes the uploads. The claim is a hostpath ReadWriteOnce volume, so the two pods must run on the same node; with more nodes it needs a ReadWriteMany class or object storage. Deploy them together: without `dictionary-worker` an export job stays `queued` and nothing is cleaned. The order of a rollout does not matter (no schema change). To lower the ceiling of the export part size, set `DICTIONARY_EXPORT_PART_MAX_BYTES_CEILING` to the same value in **both** files (the API reports it to the administrators, the worker checks it when it reads the setting); the memory limit of the worker (1Gi by default) follows the ceiling.
+
+### finance and courier
+
+`applications/<env>/finance.yaml` sends the finance notifications (budget at 80 % and exceeded, debts due, access to an account, activity of the members) through courier: `FINANCE_COURIER_TARGET`, `FINANCE_COURIER_INSECURE: "false"` and `FINANCE_WEB_ORIGIN` (the money web app, for the links); the ServiceAccount token comes from the `courier-token` volume of the finance chart, and `system:serviceaccount:application:finance` is listed in `COURIER_AUTH_ALLOWED` of `courier.yaml` (all three environments). Roll **courier out first**: until its catalog knows the `finance.*` types the calls are rejected (`event_type_unknown`, logged, harmless). The db-migration V61 (switches and the log of sent alerts) must be applied before the finance version that reads it.
+
+### workspace
+
+`applications/<env>/workspace.yaml` is the gRPC API and also runs the periodic jobs (today: it deletes the invitations that ended more than `WORKSPACE_INVITE_RETENTION` ago, 30 days by default, every `WORKSPACE_INVITE_PURGE_EVERY`). There is no separate worker to deploy; the jobs are idempotent, so every replica may run them.
 
 ### Callers of courier (gRPC auth)
 

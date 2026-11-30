@@ -31,6 +31,7 @@ spec:
               COURIER_AUTH_AUDIENCE: "courier"
               COURIER_AUTH_ALLOWED:
                 - application:identity
+                - application:workspace
                 - application:bvchain
                 - application:bvreport
               # The notification state lives in PostgreSQL (tables courier_*, created by db-migration): the shared database.

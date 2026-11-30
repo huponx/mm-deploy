@@ -32,6 +32,10 @@ spec:
               insecure: false
             dictionary:
               insecure: false
+            workspace:
+              insecure: false
+            finance:
+              insecure: false
         application:
           config:
             data:
@@ -41,6 +45,7 @@ spec:
               GATEKEEPER_PORTAL_URL: "https://momofamily.top"
               GATEKEEPER_UI_ORIGINS: |-
                 https://dict.momofamily.top
+                https://money.momofamily.top
                 https://momofamily.top
                 https://bill.momofamily.top
                 https://admin.momofamily.top
