@@ -44,6 +44,7 @@ spec:
               GATEKEEPER_PORTAL_URL: "https://dev.example.com"
               GATEKEEPER_UI_ORIGINS: |-
                 https://dict.dev.example.com
+                https://money.dev.example.com
                 https://dev.example.com
                 https://bill.dev.example.com
                 https://admin.dev.example.com
