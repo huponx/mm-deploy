@@ -1,0 +1,83 @@
+# ArgoCD Application: finance (production), gRPC finance service (accounts, ledger, transactions, budgets, debts, reports).
+# Chart and image are published to ghcr.io by the finance CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/finance (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: finance
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: finance
+    targetRevision: "v2026.11.1-release-e6ef367"
+    helm:
+      releaseName: finance
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "production"
+              SERVICE_NAME: "finance"
+              # Callers send a token that identity issued for the audience `finance` (token exchange of
+              # gatekeeper, policy gatekeeper -> finance); it is verified with the keys of identity.
+              FINANCE_ISSUER: "https://auth.momofamily.top"
+              FINANCE_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              FINANCE_AUTH_AUDIENCE: "finance"
+              # Who belongs to a workspace: the workspace service, called on behalf of the user (token exchange of the
+              # client `finance`, policy finance -> workspace, max depth 2).
+              FINANCE_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              FINANCE_WORKSPACE_INSECURE: "false"
+              FINANCE_WORKSPACE_AUDIENCE: "workspace"
+              # The notifications (budget at 80 % / exceeded, debts due, access to an account, activity of the members) go through
+              # courier: a ServiceAccount token (courier-token volume of the chart), and the caller `application:finance` is listed
+              # in COURIER_AUTH_ALLOWED of courier.yaml. Links point to the money web app; "today" of a due date is in FINANCE_REMINDER_TZ.
+              FINANCE_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              FINANCE_COURIER_INSECURE: "false"
+              FINANCE_WEB_ORIGIN: "https://money.momofamily.top"
+              # The permissions of this service are registered with identity at start (client `finance`, role service_registrar).
+              FINANCE_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              FINANCE_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              FINANCE_CLIENT_ID: "finance"
+              FINANCE_IDENTITY_INSECURE: "false"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "data"
+              POSTGRES_USER: "data-user-rw"
+              # Redis pub/sub: the realtime events between the devices and replicas (optional at runtime: without
+              # it finance works, the other devices just do not learn of a change at once).
+              REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
+              REDIS_PORT: "6379"
+              # TLS
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: REDIS_PASSWORD
+              secretName: redis-local-credentials
+              key: password
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-data-rw-credentials
+              key: password
+            - name: FINANCE_CLIENT_SECRET
+              secretName: finance-client
+              key: secret
+          autoscaling:
+            enabled: true
+            minReplicas: 1
+            maxReplicas: 4
+          pdb:
+            enabled: true
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

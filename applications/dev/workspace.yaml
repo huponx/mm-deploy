@@ -1,0 +1,70 @@
+# ArgoCD Application: workspace (dev), gRPC workspace service (personal and family workspaces, members, invitations).
+# Chart and image are published to ghcr.io by the workspace CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/workspace (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: workspace
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: workspace
+    targetRevision: "1.20261130.1-main-57dfd4c"
+    helm:
+      releaseName: workspace
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "dev"
+              SERVICE_NAME: "workspace"
+              # Callers send a token that identity issued for the audience `workspace` (token exchange of
+              # gatekeeper, policy gatekeeper -> workspace); it is verified with the keys of identity.
+              WORKSPACE_ISSUER: "https://auth.dev.example.com"
+              WORKSPACE_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              WORKSPACE_AUTH_AUDIENCE: "workspace"
+              # The origin of the web app the invitation links point to ({origin}/join/<token>).
+              WORKSPACE_WEB_ORIGIN: "https://money.dev.example.com"
+              # The invitation e-mails go through courier: a ServiceAccount token (courier-token volume of the chart), and the
+              # caller `application:workspace` is listed in COURIER_AUTH_ALLOWED of courier.yaml.
+              WORKSPACE_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              WORKSPACE_COURIER_INSECURE: "false"
+              # The permissions of this service are registered with identity at start (client `workspace`, role service_registrar).
+              WORKSPACE_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              WORKSPACE_IDENTITY_INSECURE: "false"
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+              WORKSPACE_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              WORKSPACE_CLIENT_ID: "workspace"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "data"
+              POSTGRES_USER: "data-user-rw"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-data-rw-credentials
+              key: password
+            - name: WORKSPACE_CLIENT_SECRET
+              secretName: workspace-client
+              key: secret
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 4
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
