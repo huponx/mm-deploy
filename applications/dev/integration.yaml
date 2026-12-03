@@ -1,0 +1,87 @@
+# ArgoCD Application: integration (dev), gRPC integration service (provider connections: users link provider accounts, its worker pulls the data into normalized records, apps such as billing read them) and its worker.
+# Chart and image are published to ghcr.io by the integration CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/integration (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: integration
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: integration
+    targetRevision: "1.20261203.1-main-9cdd5ee"
+    helm:
+      releaseName: integration
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "dev"
+              SERVICE_NAME: "integration"
+              # Callers send a token that identity issued for the audience `integration` (token exchange of
+              # gatekeeper, policy gatekeeper -> integration; billing too: policy billing -> integration); it is verified with the keys of identity.
+              INTEGRATION_ISSUER: "https://auth.dev.example.com"
+              INTEGRATION_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              INTEGRATION_AUTH_AUDIENCE: "integration"
+              # Who belongs to a workspace: the workspace service, called on behalf of the user (token exchange of the
+              # client `integration`, policy integration -> workspace, max depth 2).
+              INTEGRATION_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              INTEGRATION_WORKSPACE_INSECURE: "false"
+              INTEGRATION_WORKSPACE_AUDIENCE: "workspace"
+              # The permissions of this service are registered with identity at start (client `integration`, role service_registrar).
+              INTEGRATION_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              INTEGRATION_IDENTITY_INSECURE: "false"
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+              INTEGRATION_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              INTEGRATION_CLIENT_ID: "integration"
+              # Notifications (a connection that stops: login refused or a captcha/OTP asked; event type
+              # integration.provider_login_failed) go to the owner through courier: a ServiceAccount token (courier-token volume of the
+              # chart), and the caller `application:integration` is listed in COURIER_AUTH_ALLOWED of courier.yaml. Roll courier out first.
+              # The link points to the integrations page of the bill web app.
+              INTEGRATION_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              INTEGRATION_COURIER_INSECURE: "false"
+              INTEGRATION_WEB_ORIGIN: "https://bill.dev.example.com"
+              INTEGRATION_USAGE_WEB_ORIGIN: "https://evn.dev.example.com"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "data"
+              POSTGRES_USER: "data-user-rw"
+              # Redis pub/sub: the realtime events between the devices and replicas (optional at runtime).
+              REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
+              REDIS_PORT: "6379"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: REDIS_PASSWORD
+              secretName: redis-local-credentials
+              key: password
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-data-rw-credentials
+              key: password
+            - name: INTEGRATION_CLIENT_SECRET
+              secretName: integration-client
+              key: secret
+            # Keys that encrypt the provider credentials at rest: id:base64,id:base64 (the first one encrypts, all decrypt).
+            - name: INTEGRATION_CREDENTIAL_KEYS
+              secretName: integration-credential-key
+              key: keys
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 4
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

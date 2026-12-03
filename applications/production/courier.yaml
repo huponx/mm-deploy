@@ -34,6 +34,9 @@ spec:
                 - application:workspace
                 - application:bvchain
                 - application:bvreport
+                - application:finance
+                - application:billing
+                - application:integration
               # The notification state lives in PostgreSQL (tables courier_*, created by db-migration): the shared database.
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
               POSTGRES_DB: "data"

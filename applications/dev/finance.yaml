@@ -32,6 +32,11 @@ spec:
               FINANCE_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
               FINANCE_WORKSPACE_INSECURE: "false"
               FINANCE_WORKSPACE_AUDIENCE: "workspace"
+              # The days off of a country (an installment plan that moves its due date to a working day): the calendar service, called on behalf of
+              # the user (token exchange of the client `finance`, policy finance -> calendar, max depth 2). Optional: without these lines nothing moves.
+              FINANCE_CALENDAR_ADDR: "calendar.application.svc.cluster.local:9090"
+              FINANCE_CALENDAR_INSECURE: "false"
+              FINANCE_CALENDAR_AUDIENCE: "calendar"
               # The notifications (budget at 80 % / exceeded, debts due, access to an account, activity of the members) go through
               # courier: a ServiceAccount token (courier-token volume of the chart), and the caller `application:finance` is listed
               # in COURIER_AUTH_ALLOWED of courier.yaml. Links point to the money web app; "today" of a due date is in FINANCE_REMINDER_TZ.

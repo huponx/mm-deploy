@@ -1,0 +1,93 @@
+# ArgoCD Application: billing (production), gRPC billing service (bills to pay and to collect, recurring templates, payments linked to finance) and its worker. Not the `bill` web app (bill.yaml).
+# Chart and image are published to ghcr.io by the billing CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/billing (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: billing
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: billing
+    targetRevision: "v2026.12.1-release-dd57d01"
+    helm:
+      releaseName: billing
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "production"
+              SERVICE_NAME: "billing"
+              # Callers send a token that identity issued for the audience `billing` (token exchange of
+              # gatekeeper, policy gatekeeper -> billing); it is verified with the keys of identity.
+              BILLING_ISSUER: "https://auth.momofamily.top"
+              BILLING_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              BILLING_AUTH_AUDIENCE: "billing"
+              # Who belongs to a workspace: the workspace service, called on behalf of the user (token exchange of the
+              # client `billing`, policy billing -> workspace, max depth 2).
+              BILLING_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              BILLING_WORKSPACE_INSECURE: "false"
+              BILLING_WORKSPACE_AUDIENCE: "workspace"
+              # Finance (payments, accounts, categories, the events of the transactions that came from a bill payment): called on behalf of
+              # the user, and as the service itself for the events (client `billing`, role finance_event_reader, policy billing -> finance).
+              BILLING_FINANCE_ADDR: "finance.application.svc.cluster.local:9090"
+              BILLING_FINANCE_INSECURE: "false"
+              BILLING_FINANCE_AUDIENCE: "finance"
+              # The reminders (due soon, due today, overdue, partially paid; event types bill.*) go through
+              # courier: a ServiceAccount token (courier-token volume of the chart), and the caller `application:billing` is listed
+              # in COURIER_AUTH_ALLOWED of courier.yaml. Links point to the bill web app; "today" is in the time zone of each workspace.
+              BILLING_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              BILLING_COURIER_INSECURE: "false"
+              BILLING_WEB_ORIGIN: "https://bill.momofamily.top"
+              # Records of the provider connections (the integration service): read as the service itself (client `billing`,
+              # role integration_record_reader, policy billing -> integration). Remove these lines to switch the feature off.
+              BILLING_INTEGRATION_ADDR: "integration.application.svc.cluster.local:9090"
+              BILLING_INTEGRATION_INSECURE: "false"
+              BILLING_INTEGRATION_AUDIENCE: "integration"
+              # The permissions of this service are registered with identity at start (client `billing`, role service_registrar).
+              BILLING_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              BILLING_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              BILLING_CLIENT_ID: "billing"
+              BILLING_IDENTITY_INSECURE: "false"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "data"
+              POSTGRES_USER: "data-user-rw"
+              # Redis pub/sub: the realtime events between the devices and replicas (optional at runtime: without
+              # it finance works, the other devices just do not learn of a change at once).
+              REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
+              REDIS_PORT: "6379"
+              # TLS
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: REDIS_PASSWORD
+              secretName: redis-local-credentials
+              key: password
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-data-rw-credentials
+              key: password
+            - name: BILLING_CLIENT_SECRET
+              secretName: billing-client
+              key: secret
+          autoscaling:
+            enabled: true
+            minReplicas: 1
+            maxReplicas: 4
+          pdb:
+            enabled: true
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

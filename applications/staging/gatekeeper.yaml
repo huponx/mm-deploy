@@ -41,6 +41,15 @@ spec:
             finance:
               target: "finance.application.svc.cluster.local:9090"
               insecure: false
+            calendar:
+              target: "calendar.application.svc.cluster.local:9090"
+              insecure: false
+            billing:
+              target: "billing.application.svc.cluster.local:9090"
+              insecure: false
+            integration:
+              target: "integration.application.svc.cluster.local:9090"
+              insecure: false
         application:
           config:
             data:
@@ -51,6 +60,7 @@ spec:
               GATEKEEPER_UI_ORIGINS: |-
                 https://dict.staging.example.com
                 https://money.staging.example.com
+                https://evn.staging.example.com
                 https://staging.example.com
                 https://bill.staging.example.com
                 https://admin.staging.example.com

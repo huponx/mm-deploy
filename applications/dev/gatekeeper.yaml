@@ -35,6 +35,21 @@ spec:
             dictionary:
               target: "dictionary.application.svc.cluster.local:9090"
               insecure: false
+            workspace:
+              target: "workspace.application.svc.cluster.local:9090"
+              insecure: false
+            finance:
+              target: "finance.application.svc.cluster.local:9090"
+              insecure: false
+            calendar:
+              target: "calendar.application.svc.cluster.local:9090"
+              insecure: false
+            billing:
+              target: "billing.application.svc.cluster.local:9090"
+              insecure: false
+            integration:
+              target: "integration.application.svc.cluster.local:9090"
+              insecure: false
         application:
           config:
             data:
@@ -45,6 +60,7 @@ spec:
               GATEKEEPER_UI_ORIGINS: |-
                 https://dict.dev.example.com
                 https://money.dev.example.com
+                https://evn.dev.example.com
                 https://dev.example.com
                 https://bill.dev.example.com
                 https://admin.dev.example.com

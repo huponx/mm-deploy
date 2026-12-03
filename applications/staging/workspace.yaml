@@ -36,6 +36,12 @@ spec:
               # The permissions of this service are registered with identity at start (client `workspace`, role service_registrar).
               WORKSPACE_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
               WORKSPACE_IDENTITY_INSECURE: "false"
+              # Before a member leaves or is removed, billing says whether they still own shared bills or templates (reason
+              # bills_must_transfer). Called as the service itself (client `workspace`, role billing_member_reader, policy
+              # workspace -> billing). Fail-open: if billing cannot be reached the member leaves. Remove these lines to switch the guard off.
+              WORKSPACE_BILLING_ADDR: "billing.application.svc.cluster.local:9090"
+              WORKSPACE_BILLING_INSECURE: "false"
+              WORKSPACE_BILLING_AUDIENCE: "billing"
               GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
               GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
               WORKSPACE_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
