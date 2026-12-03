@@ -28,7 +28,7 @@ spec:
                 API_BASE: "https://api.dev.example.com"
                 # the cards of the home page (JSON: name, url, icon, perm, widget); Admin is not listed on purpose, whoever needs it types its URL
                 APPS: |-
-                  [{"name":"Dict","url":"https://dict.dev.example.com","icon":"book-open","can":"GET /api/dictionary/saved","widget":"dict-review"},{"name":"Bill","url":"https://bill.dev.example.com","icon":"receipt","can":"bill.invoices"},{"name":"Money","url":"https://money.dev.example.com","icon":"wallet","can":"finance.ledger","widget":"finance-summary"}]
+                  [{"name":"Dict","url":"https://dict.dev.example.com","icon":"book-open","can":"GET /api/dictionary/saved","widget":"dict-review"},{"name":"Bill","url":"https://bill.dev.example.com","icon":"receipt","can":"bill.invoices"},{"name":"Money","url":"https://money.dev.example.com","icon":"wallet","can":"finance.ledger","widget":"finance-summary"},{"name":"Electricity","url":"https://evn.dev.example.com","icon":"zap","can":"integration.use"}]
           ingress:
             enabled: true
             host: "dev.example.com"

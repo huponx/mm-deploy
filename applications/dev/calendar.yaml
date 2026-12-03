@@ -1,0 +1,65 @@
+# ArgoCD Application: calendar (dev), gRPC calendar service: the days off of each country, shared by the apps (finance moves an installment date to a working day with it; the admin app edits it).
+# Chart and image are published to ghcr.io by the calendar CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/calendar (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: calendar
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: calendar
+    targetRevision: "1.20261203.1-main-f2217fe"
+    helm:
+      releaseName: calendar
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "dev"
+              SERVICE_NAME: "calendar"
+              # Callers send a token that identity issued for the audience `calendar` (token exchange of gatekeeper,
+              # policy gatekeeper -> calendar, and of finance, policy finance -> calendar); it is verified with the keys of identity.
+              CALENDAR_ISSUER: "https://auth.dev.example.com"
+              CALENDAR_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              CALENDAR_AUTH_AUDIENCE: "calendar"
+              # The permissions of this service are registered with identity at start (client `calendar`, role service_registrar).
+              CALENDAR_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              CALENDAR_IDENTITY_INSECURE: "false"
+              CALENDAR_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              CALENDAR_CLIENT_ID: "calendar"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "data"
+              POSTGRES_USER: "data-user-rw"
+              # TLS: certificate infra-services/dev/certificates/calendar.yaml
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-data-rw-credentials
+              key: password
+            - name: CALENDAR_CLIENT_SECRET
+              secretName: calendar-client
+              key: secret
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 3
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
