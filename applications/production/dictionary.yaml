@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: dictionary
-    targetRevision: "v2026.12.1-release-bfa3deb"
+    targetRevision: "v2026.12.2-release-fb4be8e"
     helm:
       releaseName: dictionary
       valuesObject:
