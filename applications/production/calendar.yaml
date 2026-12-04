@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: calendar
-    targetRevision: "v2026.12.1-release-5afc297"
+    targetRevision: "v2026.12.2-release-428c268"
     helm:
       releaseName: calendar
       valuesObject:
