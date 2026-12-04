@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: billing
-    targetRevision: "v2026.12.1-release-dd57d01"
+    targetRevision: "v2026.12.2-release-55a127f"
     helm:
       releaseName: billing
       valuesObject:
