@@ -27,8 +27,8 @@ spec:
               # Export part limits: set DICTIONARY_EXPORT_PART_MAX_BYTES_CEILING here AND in dictionary.yaml, to the
               # same value (both read the settings with their own ceiling). The defaults match.
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "dictionary"
+              POSTGRES_USER: "dictionary-user-rw"
               # The cleanup of deleted accounts asks identity which accounts to purge and marks them done (client
               # `dictionary`, role identity_user_purger), and the API-side checks read users with role user_directory.
               DICTIONARY_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
@@ -38,7 +38,7 @@ spec:
           # Existing Secret, never in git (mm-ansible `k8s_secrets`).
           secrets:
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-dictionary-rw-credentials
               key: password
             - name: DICTIONARY_CLIENT_SECRET
               secretName: dictionary-client

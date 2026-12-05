@@ -48,8 +48,8 @@ spec:
               INTEGRATION_WEB_ORIGIN: "https://bill.dev.example.com"
               INTEGRATION_USAGE_WEB_ORIGIN: "https://evn.dev.example.com"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "integration"
+              POSTGRES_USER: "integration-user-rw"
               # Redis pub/sub: the realtime events between the devices and replicas (optional at runtime).
               REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
               REDIS_PORT: "6379"
@@ -59,7 +59,7 @@ spec:
               secretName: redis-local-credentials
               key: password
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-integration-rw-credentials
               key: password
             - name: INTEGRATION_CLIENT_SECRET
               secretName: integration-client

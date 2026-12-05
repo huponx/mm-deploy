@@ -26,8 +26,8 @@ spec:
               # State and queue: PostgreSQL (tables courier_*) and Redis. The worker also runs the relay, the retries, the digest
               # and the listening to the Telegram bot (one worker at a time holds the lock).
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "courier"
+              POSTGRES_USER: "courier-user-rw"
               # Web Push: the contact the push services may write to and the PUBLIC key (the same as courier's); the private key is a Secret.
               VAPID_SUBJECT: "mailto:home.annoucement@gmail.com"
               VAPID_PUBLIC_KEY: ""
@@ -43,7 +43,7 @@ spec:
               secretName: redis-local-credentials
               key: password
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-courier-rw-credentials
               key: password
             - name: VAPID_PRIVATE_KEY
               secretName: courier-vapid

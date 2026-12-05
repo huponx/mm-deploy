@@ -28,8 +28,8 @@ spec:
               AUDIT_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
               AUDIT_AUTH_AUDIENCE: "audit"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "audit"
+              POSTGRES_USER: "audit-user-rw"
               REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
               REDIS_PORT: "6379"
               AUDIT_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
@@ -40,7 +40,7 @@ spec:
           # Existing Secrets, never in git (mm-ansible `k8s_secrets`).
           secrets:
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-audit-rw-credentials
               key: password
             - name: REDIS_PASSWORD
               secretName: redis-local-credentials
