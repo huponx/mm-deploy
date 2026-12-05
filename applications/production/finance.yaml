@@ -54,8 +54,8 @@ spec:
               AUDIT_INSECURE: "false"
               AUDIT_AUDIENCE: "audit"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "finance"
+              POSTGRES_USER: "finance-user-rw"
               # Redis pub/sub: the realtime events between the devices and replicas (optional at runtime: without
               # it finance works, the other devices just do not learn of a change at once).
               REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
@@ -69,7 +69,7 @@ spec:
               secretName: redis-local-credentials
               key: password
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-finance-rw-credentials
               key: password
             - name: FINANCE_CLIENT_SECRET
               secretName: finance-client

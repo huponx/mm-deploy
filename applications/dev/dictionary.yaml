@@ -41,12 +41,12 @@ spec:
               AUDIT_INSECURE: "false"
               AUDIT_AUDIENCE: "audit"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "dictionary"
+              POSTGRES_USER: "dictionary-user-rw"
           # Existing Secret, never in git (mm-ansible `k8s_secrets`).
           secrets:
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-dictionary-rw-credentials
               key: password
             - name: DICTIONARY_CLIENT_SECRET
               secretName: dictionary-client

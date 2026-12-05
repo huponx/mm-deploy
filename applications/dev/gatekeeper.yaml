@@ -67,6 +67,9 @@ spec:
               GATEKEEPER_IDENTITY_ISSUER: "https://auth.dev.example.com"
               GATEKEEPER_CLIENT_ID: "gatekeeper"
               GATEKEEPER_AUDIENCE: "gatekeeper"
+              # Maintenance mode of the gateway (off | announce | block), see gatekeeper README. The runtime switch is the Redis key
+              # gatekeeper:maintenance (runbook "Splitting the database"), so this stays "off".
+              GATEKEEPER_MAINTENANCE: "off"
               # HTTPS listener (HTTPS_ADDR of the chart) for the back-channel logout of identity; certificate: infra-services/dev/certificates/gatekeeper.yaml
               GRPC_TLS_CERT_FILE: "/var/run/tls-server/tls.crt"
               GRPC_TLS_KEY_FILE: "/var/run/tls-server/tls.key"

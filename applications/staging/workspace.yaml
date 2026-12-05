@@ -61,12 +61,12 @@ spec:
               AUDIT_INSECURE: "false"
               AUDIT_AUDIENCE: "audit"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "workspace"
+              POSTGRES_USER: "workspace-user-rw"
           # Existing Secret, never in git (mm-ansible `k8s_secrets`).
           secrets:
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-workspace-rw-credentials
               key: password
             - name: WORKSPACE_CLIENT_SECRET
               secretName: workspace-client

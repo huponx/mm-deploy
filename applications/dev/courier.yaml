@@ -33,8 +33,8 @@ spec:
               COURIER_AUTH_ALLOWED: "system:serviceaccount:application:identity,system:serviceaccount:application:workspace,system:serviceaccount:application:bvchain,system:serviceaccount:application:bvreport,system:serviceaccount:application:finance,system:serviceaccount:application:billing,system:serviceaccount:application:integration"
               # The notification state lives in PostgreSQL (tables courier_*, created by db-migration): the shared database.
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "courier"
+              POSTGRES_USER: "courier-user-rw"
               # The inbox and the settings of the users are called through the gateway with a token that identity issued for
               # the audience `courier` (policy gatekeeper -> courier), verified with the keys of identity.
               COURIER_ISSUER: "https://auth.dev.example.com"
@@ -57,7 +57,7 @@ spec:
               secretName: redis-local-credentials
               key: password
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-courier-rw-credentials
               key: password
             - name: IDENTITY_CLIENT_SECRET
               secretName: courier-client

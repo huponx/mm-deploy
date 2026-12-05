@@ -46,8 +46,8 @@ spec:
               INTEGRATION_USAGE_WEB_ORIGIN: "https://evn.momofamily.top"
               INTEGRATION_IDENTITY_INSECURE: "false"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
-              POSTGRES_DB: "data"
-              POSTGRES_USER: "data-user-rw"
+              POSTGRES_DB: "integration"
+              POSTGRES_USER: "integration-user-rw"
               # Redis pub/sub: the realtime events between the devices and replicas (optional at runtime: without
               # it finance works, the other devices just do not learn of a change at once).
               REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
@@ -61,7 +61,7 @@ spec:
               secretName: redis-local-credentials
               key: password
             - name: POSTGRES_PASSWORD
-              secretName: postgres-data-rw-credentials
+              secretName: postgres-integration-rw-credentials
               key: password
             - name: INTEGRATION_CLIENT_SECRET
               secretName: integration-client
