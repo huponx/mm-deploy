@@ -1,0 +1,71 @@
+# ArgoCD Application: audit-worker (staging), the worker of audit: the Redis Stream consumer, the purge by retention, the exports, the alert rules and the chain check.
+# Chart and image are published to ghcr.io by the audit CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/audit-worker (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: audit-worker
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: audit-worker
+    targetRevision: "v2026.12.1-release-bbca953"
+    helm:
+      releaseName: audit-worker
+      valuesObject:
+        application:
+          config:
+            data:
+              SERVICE_NAME: "audit-worker"
+              ENV: "staging"
+              # Callers send a token that identity issued for the audience `audit` (token exchange of gatekeeper, and
+              # the client credentials of the services that record events); it is verified with the keys of identity.
+              AUDIT_ISSUER: "https://auth.staging.example.com"
+              AUDIT_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              AUDIT_AUTH_AUDIENCE: "audit"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "data"
+              POSTGRES_USER: "data-user-rw"
+              REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
+              REDIS_PORT: "6379"
+              AUDIT_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              AUDIT_CLIENT_ID: "audit"
+              # The notifications (export ready, alerts): courier, as the service itself (client `audit`, policy audit -> courier).
+              AUDIT_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              AUDIT_COURIER_INSECURE: "false"
+          # Existing Secrets, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-data-rw-credentials
+              key: password
+            - name: REDIS_PASSWORD
+              secretName: redis-local-credentials
+              key: password
+            # HMAC key of the pseudonyms of AnonymizeUser: never change it, or the events anonymized before cannot be told apart.
+            - name: AUDIT_PSEUDONYM_KEY
+              secretName: audit-pseudonym-key
+              key: key
+            - name: AUDIT_CLIENT_SECRET
+              secretName: audit-client
+              key: secret
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 2
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
