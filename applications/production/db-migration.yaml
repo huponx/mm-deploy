@@ -22,7 +22,7 @@ spec:
           config:
             data:
               FLYWAY_URL: "jdbc:postgresql://postgres-external.infrastructure.svc.cluster.local:5432/data"
-              FLYWAY_LOCATIONS: "filesystem:/flyway/migrations"
+              FLYWAY_LOCATIONS: "filesystem:/flyway/migrations/legacy"
               FLYWAY_USER: "data-user-migration"
               FLYWAY_CONNECT_RETRIES: "5"
           # Existing Secret (managed by mm-ansible, never in git): the shared database `data` and its owner role
