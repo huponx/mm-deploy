@@ -1,0 +1,78 @@
+# ArgoCD Application: audit (dev), gRPC audit service (the audit trail of user, workspace, billing, finance and dictionary actions; retention, exports, alert rules) and its API.
+# Chart and image are published to ghcr.io by the audit CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/audit (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: audit
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: audit
+    targetRevision: "1.20261205.1-main-fdb33f1"
+    helm:
+      releaseName: audit
+      valuesObject:
+        application:
+          config:
+            data:
+              SERVICE_NAME: "audit"
+              ENV: "dev"
+              # Callers send a token that identity issued for the audience `audit` (token exchange of gatekeeper, and
+              # the client credentials of the services that record events); it is verified with the keys of identity.
+              AUDIT_ISSUER: "https://auth.dev.example.com"
+              AUDIT_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              AUDIT_AUTH_AUDIENCE: "audit"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "data"
+              POSTGRES_USER: "data-user-rw"
+              REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
+              REDIS_PORT: "6379"
+              # The permissions of this service are registered with identity at start (client `audit`, role service_registrar);
+              # the owner of a workspace is checked at the workspace service (token exchange audit -> workspace, max depth 3).
+              AUDIT_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              AUDIT_IDENTITY_INSECURE: "false"
+              AUDIT_IDENTITY_AUDIENCE: "identity"
+              AUDIT_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              AUDIT_CLIENT_ID: "audit"
+              AUDIT_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              AUDIT_WORKSPACE_INSECURE: "false"
+              AUDIT_WORKSPACE_AUDIENCE: "workspace"
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secrets, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-data-rw-credentials
+              key: password
+            - name: REDIS_PASSWORD
+              secretName: redis-local-credentials
+              key: password
+            # HMAC key of the pseudonyms of AnonymizeUser: never change it, or the events anonymized before cannot be told apart.
+            - name: AUDIT_PSEUDONYM_KEY
+              secretName: audit-pseudonym-key
+              key: key
+            - name: AUDIT_CLIENT_SECRET
+              secretName: audit-client
+              key: secret
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 4
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

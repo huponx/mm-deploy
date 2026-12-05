@@ -42,10 +42,24 @@ spec:
               WORKSPACE_BILLING_ADDR: "billing.application.svc.cluster.local:9090"
               WORKSPACE_BILLING_INSECURE: "false"
               WORKSPACE_BILLING_AUDIENCE: "billing"
+              # ResetWorkspace (clears a personal workspace) calls integration, billing and finance as the service itself (client
+              # `workspace`, roles integration_workspace_resetter, billing_workspace_resetter, finance_workspace_resetter,
+              # policies workspace -> integration / billing / finance). It is refused until all three addresses are set.
+              WORKSPACE_FINANCE_ADDR: "finance.application.svc.cluster.local:9090"
+              WORKSPACE_FINANCE_INSECURE: "false"
+              WORKSPACE_FINANCE_AUDIENCE: "finance"
+              WORKSPACE_INTEGRATION_ADDR: "integration.application.svc.cluster.local:9090"
+              WORKSPACE_INTEGRATION_INSECURE: "false"
+              WORKSPACE_INTEGRATION_AUDIENCE: "integration"
               GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
               GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
               WORKSPACE_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
               WORKSPACE_CLIENT_ID: "workspace"
+              # The audit trail: the actions of this service are recorded at the audit service (client `workspace`, role audit_recorder,
+              # a critical event is kept in the database until it is sent). Remove these lines to switch the feature off.
+              AUDIT_ADDR: "audit.application.svc.cluster.local:9090"
+              AUDIT_INSECURE: "false"
+              AUDIT_AUDIENCE: "audit"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
               POSTGRES_DB: "data"
               POSTGRES_USER: "data-user-rw"

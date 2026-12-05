@@ -35,6 +35,11 @@ spec:
               GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
               DICTIONARY_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
               DICTIONARY_CLIENT_ID: "dictionary"
+              # The audit trail: the actions of this service are recorded at the audit service (client `dictionary`, role audit_recorder,
+              # a critical event is kept in the database until it is sent). Remove these lines to switch the feature off.
+              AUDIT_ADDR: "audit.application.svc.cluster.local:9090"
+              AUDIT_INSECURE: "false"
+              AUDIT_AUDIENCE: "audit"
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
               POSTGRES_DB: "data"
               POSTGRES_USER: "data-user-rw"
