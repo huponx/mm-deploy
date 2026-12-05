@@ -1,0 +1,45 @@
+# ArgoCD Application: db-migration-audit (staging), Flyway migrations of the database `audit` run as a Sync hook Job.
+# Chart and image are the same as the other db-migration-* Applications (one image holds the migrations of all services,
+# folder migrations/<service>); this Job applies only /flyway/migrations/audit to the database `audit` as `audit-user-migration`
+# (owner, DDL). flyway_schema_history lives in that database. targetRevision of the 9 files moves together:
+# scripts/bump-db-migration.sh <env> <version>. The Jobs do not depend on each other, so they all run in the same sync waves.
+# PLACEHOLDER revision (the last one of the shared-database layout): replace it with the first release that has
+# migrations/<service>/V1__baseline.sql, from oci://ghcr.io/huponx/charts/db-migration, before merging.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: db-migration-audit
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: db-migration
+    targetRevision: "v2026.12.5-release-cbdafe9"
+    helm:
+      releaseName: db-migration-audit
+      valuesObject:
+        migration:
+          config:
+            data:
+              FLYWAY_URL: "jdbc:postgresql://postgres-external.infrastructure.svc.cluster.local:5432/audit"
+              FLYWAY_LOCATIONS: "filesystem:/flyway/migrations/audit"
+              FLYWAY_USER: "audit-user-migration"
+              FLYWAY_CONNECT_RETRIES: "5"
+          # Existing Secret (managed by mm-ansible, never in git): the owner role of the database `audit`.
+          secrets:
+            - name: FLYWAY_PASSWORD
+              secretName: postgres-audit-migration-credentials
+              key: password
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
