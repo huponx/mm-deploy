@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: courier-worker
-    targetRevision: "v2026.12.4-release-cc42f2f"
+    targetRevision: "v2026.12.5-release-271ea0c"
     helm:
       releaseName: courier-worker
       valuesObject:
