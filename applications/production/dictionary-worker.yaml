@@ -15,7 +15,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: dictionary-worker
-    targetRevision: "v2026.12.3-release-c47f2a9"
+    targetRevision: "v2026.12.4-release-bdb8599"
     helm:
       releaseName: dictionary-worker
       valuesObject:
