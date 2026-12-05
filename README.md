@@ -41,7 +41,7 @@ The CI/CD of a service (for example courier, flows `main`, `staging` and `produc
 
 ### db-migration (Flyway Job)
 
-`applications/<env>/db-migration.yaml` deploys the chart of the `db-migration` repo, which runs the Flyway migrations as an ArgoCD `Sync` hook Job. All services share one database, `data` (Flyway runs as the owner role `data-user-migration`, Secret `postgres-data-migration-credentials`; services run as the DML-only role `data-user-rw`, Secret `postgres-data-rw-credentials`; both Secrets have the key `password` and are created by mm-ansible `k8s_secrets`); tables are prefixed per domain. Set the real database host per environment if it differs, and replace the sample `targetRevision` with a published version. Later versions come from the deployment PRs of the `db-migration` CI/CD.
+`applications/<env>/db-migration.yaml` deploys the chart of the `db-migration` repo, which runs the Flyway migrations as an ArgoCD `Sync` hook Job. All services share one database, `data` (Flyway runs as the owner role `data-user-migration`, Secret `postgres-data-migration-credentials`; services run as the DML-only role `data-user-rw`, Secret `postgres-data-rw-credentials`; both Secrets have the key `password` and are created by mm-ansible `k8s_secrets`); tables are prefixed per domain and the prefix is the owner: a service touches only its own tables and reads other services through RPC, so the services' clients need the roles `user_directory`, `workspace_directory_reader` and `identity_user_purger` (see `db-migration/README.md`, "Table ownership"). Splitting this database per service is a later step (one Flyway Job, database, role and Secret per service; the list is at the end of that README). Set the real database host per environment if it differs, and replace the sample `targetRevision` with a published version. Later versions come from the deployment PRs of the `db-migration` CI/CD.
 
 ### dictionary and dictionary-worker
 
@@ -89,7 +89,7 @@ Step by step (order, checks, troubleshooting): `courier/docs/setup-notification.
 
 ### TLS certificates of the gRPC servers
 
-`infra-services/<env>/certificates/` holds one cert-manager `Certificate` per gRPC server (`identity`, `courier`, `dictionary`), issued by the `internal-ca` ClusterIssuer that mm-ansible creates. The root `infra-<env>` syncs it (recursive; the manifests set `namespace: application`). Serving TLS is switched on per hop, by `GRPC_TLS_CERT_FILE`/`GRPC_TLS_KEY_FILE` (`/var/run/tls/tls.crt`, `/var/run/tls/tls.key`) on the server and `*_INSECURE: "false"` on its clients in the same sync; the charts already mount the Secrets. Steps and rollback: `courier/docs/setup-notification.md`, section 14.
+`infra-services/<env>/certificates/` holds one cert-manager `Certificate` per gRPC server (`identity`, `courier`, `dictionary`, `workspace`, `finance`, `calendar`, `billing`, `integration`, `audit` and the HTTPS listener of `gatekeeper`), issued by the `internal-ca` ClusterIssuer that mm-ansible creates. The root `infra-<env>` syncs it (recursive; the manifests set `namespace: application`). Serving TLS is switched on per hop, by `GRPC_TLS_CERT_FILE`/`GRPC_TLS_KEY_FILE` (`/var/run/tls/tls.crt`, `/var/run/tls/tls.key`) on the server and `*_INSECURE: "false"` on its clients in the same sync; the charts already mount the Secrets. Steps and rollback: `courier/docs/setup-notification.md`, section 14.
 
 ### Root app per environment
 
