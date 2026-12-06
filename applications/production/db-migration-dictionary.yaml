@@ -1,10 +1,8 @@
 # ArgoCD Application: db-migration-dictionary (production), Flyway migrations of the database `dictionary` run as a Sync hook Job.
 # Chart and image are the same as the other db-migration-* Applications (one image holds the migrations of all services,
 # folder migrations/<service>); this Job applies only /flyway/migrations/dictionary to the database `dictionary` as `dictionary-user-migration`
-# (owner, DDL). flyway_schema_history lives in that database. targetRevision of the 9 files moves together:
-# scripts/bump-db-migration.sh <env> <version>. The Jobs do not depend on each other, so they all run in the same sync waves.
-# PLACEHOLDER revision (the last one of the shared-database layout): replace it with the first release that has
-# migrations/<service>/V1__baseline.sql, from oci://ghcr.io/huponx/charts/db-migration, before merging.
+# (owner, DDL). flyway_schema_history lives in that database. targetRevision of the 9 files moves together: the deployment PR of the db-migration
+# CI bumps all of them (file: applications/{env}/{app}-*.yaml). The Jobs do not depend on each other, so they all run in the same sync waves.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
