@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: admin
-    targetRevision: "v2026.12.8-release-45f6af6"
+    targetRevision: "v2026.12.9-release-e4bd73e"
     helm:
       releaseName: admin
       valuesObject:
