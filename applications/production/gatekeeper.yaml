@@ -44,6 +44,8 @@ spec:
               insecure: false
             audit:
               insecure: false
+            chess:
+              insecure: false
         application:
           config:
             data:
@@ -55,6 +57,7 @@ spec:
                 https://dict.momofamily.top
                 https://money.momofamily.top
                 https://evn.momofamily.top
+                https://chess.momofamily.top
                 https://momofamily.top
                 https://bill.momofamily.top
                 https://admin.momofamily.top

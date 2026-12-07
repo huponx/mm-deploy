@@ -50,6 +50,9 @@ spec:
             integration:
               target: "integration.application.svc.cluster.local:9090"
               insecure: false
+            chess:
+              target: "chess.application.svc.cluster.local:9090"
+              insecure: false
         application:
           config:
             data:
@@ -61,6 +64,7 @@ spec:
                 https://dict.staging.example.com
                 https://money.staging.example.com
                 https://evn.staging.example.com
+                https://chess.staging.example.com
                 https://staging.example.com
                 https://bill.staging.example.com
                 https://admin.staging.example.com

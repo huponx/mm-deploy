@@ -1,0 +1,66 @@
+# ArgoCD Application: chess-worker (dev), the clock (ends the games whose flag fell), the tournament loop and the purge of
+# deleted accounts of chess. No Service: nobody calls it. Run it together with chess, which then has CHESS_RUN_WORKERS=false.
+# Chart and image are published to ghcr.io by the chess CI/CD (its second app); targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/chess-worker (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chess-worker
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: chess-worker
+    targetRevision: "1.20261207.1-main-8d75d16"
+    helm:
+      releaseName: chess-worker
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "dev"
+              SERVICE_NAME: "chess-worker"
+              # The purge of deleted accounts asks identity which accounts to purge and marks them done (client `chess`, role identity_user_purger).
+              CHESS_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              CHESS_IDENTITY_INSECURE: "false"
+              CHESS_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              CHESS_CLIENT_ID: "chess"
+              # The notices of the tournaments (registration, pairings, results...) reach the players through courier; the ServiceAccount
+              # application:chess-worker is listed in COURIER_AUTH_ALLOWED of courier.yaml. Without these lines they stay queued.
+              CHESS_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              CHESS_COURIER_INSECURE: "false"
+              CHESS_WEB_ORIGIN: "https://chess.dev.example.com"
+              # The games the clock ends are pushed to the watchers of chess through Redis (clients poll without it).
+              REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
+              REDIS_PORT: "6379"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "chess"
+              POSTGRES_USER: "chess-user-rw"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-chess-rw-credentials
+              key: password
+            - name: REDIS_PASSWORD
+              secretName: redis-local-credentials
+              key: password
+            - name: CHESS_CLIENT_SECRET
+              secretName: chess-client
+              key: secret
+          autoscaling:
+            enabled: false
+          pdb:
+            enabled: false
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
