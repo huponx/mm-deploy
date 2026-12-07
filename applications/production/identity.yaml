@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: identity
-    targetRevision: "v2026.12.4-release-c4535c7"
+    targetRevision: "v2026.12.5-release-5644fc4"
     helm:
       releaseName: identity
       valuesObject:
