@@ -30,7 +30,7 @@ spec:
               # TODO: switch to a YAML list of <namespace>:<name> once the released courier chart bundles
               # go-application >= 1.3.0 (an older chart renders a list as JSON and courier rejects every caller).
               COURIER_AUTH_AUDIENCE: "courier"
-              COURIER_AUTH_ALLOWED: "system:serviceaccount:application:identity,system:serviceaccount:application:workspace,system:serviceaccount:application:bvchain,system:serviceaccount:application:bvreport,system:serviceaccount:application:finance,system:serviceaccount:application:billing,system:serviceaccount:application:integration"
+              COURIER_AUTH_ALLOWED: "system:serviceaccount:application:identity,system:serviceaccount:application:workspace,system:serviceaccount:application:bvchain,system:serviceaccount:application:bvreport,system:serviceaccount:application:finance,system:serviceaccount:application:billing,system:serviceaccount:application:integration,system:serviceaccount:application:chess,system:serviceaccount:application:chess-worker"
               # The notification state lives in PostgreSQL (tables courier_*, created by db-migration): the shared database.
               POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
               POSTGRES_DB: "courier"

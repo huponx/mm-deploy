@@ -1,0 +1,88 @@
+# ArgoCD Application: chess (staging), gRPC chess service: online games and their clocks, puzzles, ratings and learning progress. Gatekeeper is the only caller (REST + SSE in front of it).
+# Chart and image are published to ghcr.io by the chess CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/chess (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chess
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: chess
+    targetRevision: "v2026.12.1-release-aef10bb"
+    helm:
+      releaseName: chess
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "staging"
+              SERVICE_NAME: "chess"
+              # Callers send a token that identity issued for the audience `chess` (token exchange of gatekeeper, policy gatekeeper -> chess); it is verified with the keys of identity.
+              CHESS_ISSUER: "https://auth.staging.example.com"
+              CHESS_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              CHESS_AUTH_AUDIENCE: "chess"
+              # the clock, the tournament loop and the purge run in chess-worker (deploy it with this release)
+              CHESS_RUN_WORKERS: "false"
+              # A challenge reaches the invited user through courier (event chess.challenge, in-app and push): the ServiceAccount
+              # application:chess is listed in COURIER_AUTH_ALLOWED of courier.yaml. Remove these lines to send none.
+              CHESS_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              CHESS_COURIER_INSECURE: "false"
+              CHESS_WEB_ORIGIN: "https://chess.staging.example.com"
+              # The audit trail: the actions of this service are recorded at the audit service (client `chess`, role audit_recorder,
+              # a critical event is kept in the database until it is sent). Remove these lines to switch the feature off.
+              AUDIT_ADDR: "audit.application.svc.cluster.local:9090"
+              AUDIT_INSECURE: "false"
+              AUDIT_AUDIENCE: "audit"
+              # The permissions of this service are registered with identity at start (client `chess`, role service_registrar).
+              CHESS_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              CHESS_IDENTITY_INSECURE: "false"
+              CHESS_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              CHESS_CLIENT_ID: "chess"
+              # The family workspace (games, tournaments and leaderboard for its members only): the workspace service says who
+              # belongs to it, called as the service itself (client `chess`, role workspace_directory_reader); the names of the
+              # members come from identity (role user_directory). Without CHESS_WORKSPACE_ADDR those features answer workspace_unavailable.
+              CHESS_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              CHESS_WORKSPACE_INSECURE: "false"
+              CHESS_WORKSPACE_AUDIENCE: "workspace"
+              # Live games: pub/sub of Redis (clients poll without it).
+              REDIS_HOST: "redis-external.infrastructure.svc.cluster.local"
+              REDIS_PORT: "6379"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "chess"
+              POSTGRES_USER: "chess-user-rw"
+              # TLS: certificate infra-services/staging/certificates/chess.yaml
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-chess-rw-credentials
+              key: password
+            - name: REDIS_PASSWORD
+              secretName: redis-local-credentials
+              key: password
+            - name: CHESS_CLIENT_SECRET
+              secretName: chess-client
+              key: secret
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 3
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

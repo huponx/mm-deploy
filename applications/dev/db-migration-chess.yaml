@@ -1,0 +1,43 @@
+# ArgoCD Application: db-migration-chess (dev), Flyway migrations of the database `chess` run as a Sync hook Job.
+# Chart and image are the same as the other db-migration-* Applications (one image holds the migrations of all services,
+# folder migrations/<service>); this Job applies only /flyway/migrations/chess to the database `chess` as `chess-user-migration`
+# (owner, DDL). flyway_schema_history lives in that database. targetRevision of the 9 files moves together: the deployment PR of the db-migration
+# CI bumps all of them (file: applications/{env}/{app}-*.yaml). The Jobs do not depend on each other, so they all run in the same sync waves.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: db-migration-chess
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: db-migration
+    targetRevision: "1.20261207.24-main-5649395"
+    helm:
+      releaseName: db-migration-chess
+      valuesObject:
+        migration:
+          config:
+            data:
+              FLYWAY_URL: "jdbc:postgresql://postgres-external.infrastructure.svc.cluster.local:5432/chess"
+              FLYWAY_LOCATIONS: "filesystem:/flyway/migrations/chess"
+              FLYWAY_USER: "chess-user-migration"
+              FLYWAY_CONNECT_RETRIES: "5"
+          # Existing Secret (managed by mm-ansible, never in git): the owner role of the database `chess`.
+          secrets:
+            - name: FLYWAY_PASSWORD
+              secretName: postgres-chess-migration-credentials
+              key: password
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

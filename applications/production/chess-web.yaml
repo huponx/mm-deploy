@@ -1,0 +1,54 @@
+# ArgoCD Application: chess-web (production), the Chess web app (static SPA served by nginx) at https://chess.momofamily.top.
+# It only talks to the gateway https://api.example.com from the browser (cookie + CORS): API_BASE below is its runtime config
+# (config.js), and https://chess.momofamily.top must be listed in GATEKEEPER_UI_ORIGINS of gatekeeper.yaml and be a post logout URI
+# of the identity client `gatekeeper` (add https://chess.momofamily.top/ to post_logout_uris of the setup config in identity.yaml).
+# Chart and image are published by the web CI/CD; targetRevision is updated by its deployment PRs.
+# The release name must stay `chess-web`: the chart mounts the ConfigMap `chess-web-runtime-config`.
+# Placeholder revision 0.0.0: there is no release yet, the first deployment PR of the web CI/CD replaces it. Hosts and names: check them before merging.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chess-web
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: chess-web
+    targetRevision: "v2026.12.7-release-9b6946d"
+    helm:
+      releaseName: chess-web
+      valuesObject:
+        application:
+          config:
+            runtime:
+              data:
+                API_BASE: "https://api.momofamily.top"
+                # the user menu links back to the portal
+                PORTAL_URL: "https://momofamily.top"
+          ingress:
+            enabled: true
+            host: "chess.momofamily.top"
+            tls: true
+            tlsSecretName: "chess-web-tls"
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
+          autoscaling:
+            enabled: true
+            minReplicas: 1
+            maxReplicas: 4
+          pdb:
+            enabled: true
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
