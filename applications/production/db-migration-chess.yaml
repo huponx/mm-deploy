@@ -15,7 +15,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: db-migration
-    targetRevision: "v2026.12.6-release-85867bf"
+    targetRevision: "v2026.12.7-release-a468af6"
     helm:
       releaseName: db-migration-chess
       valuesObject:
