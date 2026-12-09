@@ -72,7 +72,7 @@ spec:
           autoscaling:
             enabled: true
             minReplicas: 1
-            maxReplicas: 10
+            maxReplicas: 6
           pdb:
             enabled: true
             minAvailable: 50%
