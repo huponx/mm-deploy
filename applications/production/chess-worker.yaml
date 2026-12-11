@@ -1,5 +1,5 @@
-# ArgoCD Application: chess-worker (production), the clock (ends the games whose flag fell), the tournament loop and the purge of
-# deleted accounts of chess. No Service: nobody calls it. Run it together with chess, which then has CHESS_RUN_WORKERS=false.
+# ArgoCD Application: chess-worker (production), the clock (ends the games whose flag fell), the tournament loop, the purge of
+# deleted accounts and the puzzle imports of chess. No Service: nobody calls it. Run it together with chess, which then has CHESS_RUN_WORKERS=false.
 # Chart and image are published to ghcr.io by the chess CI/CD (its second app); targetRevision is updated by its deployment PRs.
 # Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/chess-worker (the first deployment PR does).
 apiVersion: argoproj.io/v1alpha1
@@ -50,8 +50,12 @@ spec:
             - name: CHESS_CLIENT_SECRET
               secretName: chess-client
               key: secret
+          # More replicas while a puzzle import runs (CPU 70%); the shards of an import are shared between them.
           autoscaling:
-            enabled: false
+            enabled: true
+            minReplicas: 1
+            maxReplicas: 4
+            targetCPUUtilizationPercentage: 70
           pdb:
             enabled: false
   destination:
