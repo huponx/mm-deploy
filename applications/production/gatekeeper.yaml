@@ -46,6 +46,8 @@ spec:
               insecure: false
             chess:
               insecure: false
+            media:
+              insecure: false
         application:
           config:
             data:
@@ -58,6 +60,7 @@ spec:
                 https://money.momofamily.top
                 https://evn.momofamily.top
                 https://chess.momofamily.top
+                https://media.momofamily.top
                 https://momofamily.top
                 https://bill.momofamily.top
                 https://admin.momofamily.top
@@ -97,6 +100,11 @@ spec:
             tlsSecretName: "gatekeeper-tls"
             annotations:
               cert-manager.io/cluster-issuer: letsencrypt-prod
+              # The puzzle import uploads a file of up to 4 GiB (gatekeeper route with upload: true): stream it, do not buffer it.
+              nginx.ingress.kubernetes.io/proxy-body-size: "4096m"
+              nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+              nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+              nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
           autoscaling:
             enabled: true
             minReplicas: 1
