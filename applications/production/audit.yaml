@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: audit
-    targetRevision: "v2026.12.4-release-c89d283"
+    targetRevision: "v2026.12.5-release-5638d32"
     helm:
       releaseName: audit
       valuesObject:
