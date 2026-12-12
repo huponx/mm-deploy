@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: chess-web
-    targetRevision: "v2026.12.13-release-51441f8"
+    targetRevision: "v2026.12.14-release-217e17b"
     helm:
       releaseName: chess-web
       valuesObject:
