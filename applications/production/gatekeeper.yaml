@@ -70,6 +70,8 @@ spec:
               # Maintenance mode of the gateway (off | announce | block), see gatekeeper README. The runtime switch is the Redis key
               # gatekeeper:maintenance (runbook "Splitting the database"), so this stays "off".
               GATEKEEPER_MAINTENANCE: "off"
+              # The ingress (pod network): the only peer whose CF-Connecting-IP (the visitor behind Cloudflare Tunnel) is believed for the audit IP.
+              GATEKEEPER_TRUSTED_PROXIES: "10.0.0.0/8"
               # HTTPS listener (HTTPS_ADDR of the chart) for the back-channel logout of identity; certificate: infra-services/production/certificates/gatekeeper.yaml
               GRPC_TLS_CERT_FILE: "/var/run/tls-server/tls.crt"
               GRPC_TLS_KEY_FILE: "/var/run/tls-server/tls.key"
