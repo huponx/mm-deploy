@@ -14,7 +14,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: bvchain
-    targetRevision: "v2026.12.4-release-7a7bbe4"
+    targetRevision: "v2026.12.5-release-1d334ae"
     helm:
       releaseName: bvchain
       valuesObject:
