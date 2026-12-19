@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: integration
-    targetRevision: "v2026.12.7-release-aa22e31"
+    targetRevision: "v2026.12.8-release-a85862f"
     helm:
       releaseName: integration
       valuesObject:
