@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: finance
-    targetRevision: "v2026.12.7-release-287cf6d"
+    targetRevision: "v2026.12.8-release-21e5cf4"
     helm:
       releaseName: finance
       valuesObject:
