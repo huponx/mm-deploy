@@ -81,6 +81,8 @@ spec:
               # this address and the token secret below the route answers 404 and the card stays hidden.
               # GATEKEEPER_ARGOCD_PROJECT: "default"   # list only the applications of one ArgoCD project
               GATEKEEPER_ARGOCD_URL: "http://argocd-server.argocd.svc.cluster.local"
+              # The session idle TTL: the user must sign in again after this time of inactivity (the session cookie is deleted). The session
+              GATEKEEPER_SESSION_IDLE_TTL: "48h"
           secrets:
             - name: GATEKEEPER_CLIENT_SECRET
               secretName: gatekeeper-client
