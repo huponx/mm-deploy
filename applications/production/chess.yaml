@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: chess
-    targetRevision: "v2026.12.6-release-1b0ab15"
+    targetRevision: "v2026.12.7-release-c4f9dce"
     helm:
       releaseName: chess
       valuesObject:
