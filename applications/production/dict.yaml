@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: dict
-    targetRevision: "v2026.12.20-release-7ae5e26"
+    targetRevision: "v2026.12.21-release-8569461"
     helm:
       releaseName: dict
       valuesObject:
