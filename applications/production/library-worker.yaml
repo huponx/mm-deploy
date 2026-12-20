@@ -1,0 +1,70 @@
+# ArgoCD Application: library-worker (production), the background work of library: it collects the files nobody holds, sweeps orphan and temporary files,
+# purges the data of deleted accounts, sweeps the shelves of deleted workspaces and cleans old rate events and notification claims.
+# Without it the files of deleted books stay on the disk of the node and deleted accounts are not purged.
+# It mounts the SAME directory /data/library as library (hostPath, one node) and must have the same quota and file limits as library.yaml
+# (handing the payment of a file over to another holder reads them). A job runs on one replica at a time (advisory lock in Postgres).
+# Chart and image are published to ghcr.io by the library CI/CD (its second app); targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/library-worker
+# (the first deployment PR does). Needs the same Secrets as library: `library-client` (client `library`, roles identity_user_purger and
+# workspace_directory_reader) and the database credentials. No ingress, no Service, no certificate: nobody calls it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: library-worker
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: library-worker
+    targetRevision: "v2026.12.1-release-1185a1a"
+    helm:
+      releaseName: library-worker
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "production"
+              SERVICE_NAME: "library-worker"
+              # The deleted accounts to purge (identity, client `library`, role identity_user_purger) and the workspaces that still
+              # exist, for the sweep of the shelves (workspace, role workspace_directory_reader): the service token of the client `library`.
+              LIBRARY_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              LIBRARY_IDENTITY_INSECURE: "false"
+              LIBRARY_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              LIBRARY_CLIENT_ID: "library"
+              LIBRARY_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              LIBRARY_WORKSPACE_INSECURE: "false"
+              LIBRARY_WORKSPACE_AUDIENCE: "workspace"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "library"
+              POSTGRES_USER: "library-user-rw"
+              LIBRARY_ROOT: "/data/library"
+              # the limits of library.yaml: keep them equal
+              LIBRARY_DEFAULT_USER_QUOTA: "536870912"
+              LIBRARY_DEFAULT_USER_QUOTA_CEILING: "21474836480"
+              LIBRARY_MAX_FILE_BYTES: "209715200"
+              LIBRARY_MAX_FILE_BYTES_CEILING: "2147483648"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-library-rw-credentials
+              key: password
+            - name: LIBRARY_CLIENT_SECRET
+              secretName: library-client
+              key: secret
+          autoscaling:
+            enabled: false
+          pdb:
+            enabled: false
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

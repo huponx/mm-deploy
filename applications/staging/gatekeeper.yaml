@@ -56,6 +56,9 @@ spec:
             media:
               target: "media.application.svc.cluster.local:9090"
               insecure: false
+            library:
+              target: "library.application.svc.cluster.local:9090"
+              insecure: false
         application:
           config:
             data:
@@ -71,6 +74,7 @@ spec:
                 https://media.staging.example.com
                 https://staging.example.com
                 https://bill.staging.example.com
+                https://reader.staging.example.com
                 https://admin.staging.example.com
               GATEKEEPER_IDENTITY_ISSUER: "https://auth.staging.example.com"
               GATEKEEPER_CLIENT_ID: "gatekeeper"
