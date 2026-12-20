@@ -14,7 +14,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: chess-worker
-    targetRevision: "v2026.12.7-release-c4f9dce"
+    targetRevision: "v2026.12.8-release-5df99c3"
     helm:
       releaseName: chess-worker
       valuesObject:
