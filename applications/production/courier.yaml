@@ -36,6 +36,7 @@ spec:
                 - application:bvreport
                 - application:finance
                 - application:billing
+                - application:library
                 - application:integration
                 - application:chess
                 - application:chess-worker

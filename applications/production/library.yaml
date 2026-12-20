@@ -1,0 +1,97 @@
+# ArgoCD Application: library (production), gRPC library service (ebooks: EPUB and PDF stored once by content on the disk of the node /data/library, reading state, sharing, storage quota) with its HTTP file plane (https://library-api.momofamily.top); its background work runs in library-worker.yaml. Not the `reader` web app (reader.yaml).
+# Chart and image are published to ghcr.io by the library CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/library (the first deployment PR does).
+# Needs, outside this repository: the directory /data/library on the node (mm-ansible, tag `hotpath`, item `library`), the Secrets `library-client` and `library-signing-key` and the
+# database credentials (mm-ansible, tags `secrets` and `postgres_users`), the client `library` of identity (setup config in identity.yaml), the certificate
+# infra-services/production/certificates/library.yaml, and `application:library` in COURIER_AUTH_ALLOWED of courier.yaml. Deploy courier BEFORE library (it needs the library.* event types).
+# The chart runs ONE replica (the files are on one node): do not enable autoscaling. Its background work is the Application library-worker (library-worker.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: library
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: library
+    targetRevision: "v2026.12.1-release-1185a1a"
+    helm:
+      releaseName: library
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "production"
+              SERVICE_NAME: "library"
+              # Callers send a token that identity issued for the audience `library` (token exchange of
+              # gatekeeper, policy gatekeeper -> library); it is verified with the keys of identity.
+              LIBRARY_ISSUER: "https://auth.momofamily.top"
+              LIBRARY_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              LIBRARY_AUTH_AUDIENCE: "library"
+              # Who belongs to a workspace: the workspace service, called on behalf of the user (token exchange of the
+              # client `library`, policy library -> workspace, max depth 2).
+              LIBRARY_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              LIBRARY_WORKSPACE_INSECURE: "false"
+              LIBRARY_WORKSPACE_AUDIENCE: "workspace"
+              # The notifications (event types library.*: a book shared, the storage nearly full) go through
+              # courier: a ServiceAccount token (courier-token volume of the chart), and the caller `application:library` is listed
+              # in COURIER_AUTH_ALLOWED of courier.yaml. Links point to the reader web app.
+              LIBRARY_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              LIBRARY_COURIER_INSECURE: "false"
+              LIBRARY_WEB_ORIGIN: "https://reader.momofamily.top"
+              # The permissions of this service are registered with identity at start (client `library`, role service_registrar).
+              LIBRARY_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              LIBRARY_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              LIBRARY_CLIENT_ID: "library"
+              LIBRARY_IDENTITY_INSECURE: "false"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "library"
+              POSTGRES_USER: "library-user-rw"
+              # The files: the directory of the node (hostPath in the chart) and the HTTP plane. LIBRARY_PUBLIC_URL is the base of the signed URLs
+              # the API returns (the ingress below); LIBRARY_CORS_ORIGINS the web origin allowed to fetch them. The limits are the ceilings of the settings.
+              LIBRARY_ROOT: "/data/library"
+              LIBRARY_PUBLIC_URL: "https://library-api.momofamily.top"
+              LIBRARY_CORS_ORIGINS: "https://reader.momofamily.top"
+              LIBRARY_DEFAULT_USER_QUOTA: "536870912"
+              LIBRARY_DEFAULT_USER_QUOTA_CEILING: "21474836480"
+              LIBRARY_MAX_FILE_BYTES: "209715200"
+              LIBRARY_MAX_FILE_BYTES_CEILING: "2147483648"
+              # TLS
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-library-rw-credentials
+              key: password
+            - name: LIBRARY_CLIENT_SECRET
+              secretName: library-client
+              key: secret
+            # HMAC key of the signed URLs of the HTTP plane (changing it invalidates every URL given out)
+            - name: LIBRARY_SIGNING_KEY
+              secretName: library-signing-key
+              key: key
+          # The HTTP plane only (port 8090 of the Service, see the chart): gRPC is never exposed.
+          ingress:
+            enabled: true
+            host: "library-api.momofamily.top"
+            tls: true
+            tlsSecretName: "library-api-tls"
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
+              # a Range read of a big book streams: let nginx pass it through, do not spool it to disk
+              nginx.ingress.kubernetes.io/proxy-buffering: "off"
+              nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
