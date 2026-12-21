@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: knight
-    targetRevision: "v2026.12.25-release-8469f31"
+    targetRevision: "v2026.12.26-release-25e3943"
     helm:
       releaseName: knight
       valuesObject:
