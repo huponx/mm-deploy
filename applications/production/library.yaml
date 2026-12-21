@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: library
-    targetRevision: "v2026.12.2-release-239a585"
+    targetRevision: "v2026.12.3-release-fa134fc"
     helm:
       releaseName: library
       valuesObject:
