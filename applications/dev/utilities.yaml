@@ -1,0 +1,65 @@
+# ArgoCD Application: utilities (dev), gRPC utilities service: what the small apps (Rubik first) remember for a user: lesson progress, practice, solves.
+# Chart and image are published to ghcr.io by the utilities CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/utilities (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: utilities
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: utilities
+    targetRevision: "0.0.0"
+    helm:
+      releaseName: utilities
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "dev"
+              SERVICE_NAME: "utilities"
+              # Callers send a token that identity issued for the audience `utilities` (token exchange of gatekeeper,
+              # policy gatekeeper -> utilities); it is verified with the keys of identity.
+              UTILITIES_ISSUER: "https://auth.dev.example.com"
+              UTILITIES_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              UTILITIES_AUTH_AUDIENCE: "utilities"
+              # The permissions of this service are registered with identity at start (client `utilities`, role service_registrar).
+              UTILITIES_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              UTILITIES_IDENTITY_INSECURE: "false"
+              UTILITIES_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              UTILITIES_CLIENT_ID: "utilities"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "utilities"
+              POSTGRES_USER: "utilities-user-rw"
+              # TLS: certificate infra-services/dev/certificates/utilities.yaml
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-utilities-rw-credentials
+              key: password
+            - name: UTILITIES_CLIENT_SECRET
+              secretName: utilities-client
+              key: secret
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 3
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
