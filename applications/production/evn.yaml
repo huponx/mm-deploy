@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: evn
-    targetRevision: "v2026.12.26-release-25e3943"
+    targetRevision: "v2026.12.27-release-2d800e3"
     helm:
       releaseName: evn
       valuesObject:
