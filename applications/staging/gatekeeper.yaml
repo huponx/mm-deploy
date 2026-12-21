@@ -59,6 +59,9 @@ spec:
             library:
               target: "library.application.svc.cluster.local:9090"
               insecure: false
+            utilities:
+              target: "utilities.application.svc.cluster.local:9090"
+              insecure: false
         application:
           config:
             data:
@@ -75,6 +78,7 @@ spec:
                 https://staging.example.com
                 https://bill.staging.example.com
                 https://reader.staging.example.com
+                https://rubik.staging.example.com
                 https://admin.staging.example.com
               GATEKEEPER_IDENTITY_ISSUER: "https://auth.staging.example.com"
               GATEKEEPER_CLIENT_ID: "gatekeeper"
