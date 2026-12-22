@@ -1,0 +1,93 @@
+# ArgoCD Application: agenda (staging), gRPC agenda service: the dates, events and reminders of a person or a family (recurrence also on the Vietnamese lunar calendar; reminders go out through courier). The web app is agenda-web.yaml.
+# Files need the secret `agenda-storage` (R2 token) and the bucket named below. Deploy courier BEFORE agenda (it needs the agenda.reminder event type) and the identity setup before both (client `agenda`).
+# Chart and image are published to ghcr.io by the agenda CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/agenda (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agenda
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: agenda
+    targetRevision: "v2026.12.1-release-f759db4"
+    helm:
+      releaseName: agenda
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "staging"
+              SERVICE_NAME: "agenda"
+              # Callers send a token that identity issued for the audience `agenda` (token exchange of gatekeeper,
+              # policy gatekeeper -> agenda); it is verified with the keys of identity.
+              AGENDA_ISSUER: "https://auth.staging.example.com"
+              AGENDA_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              AGENDA_AUTH_AUDIENCE: "agenda"
+              # The permissions of this service are registered with identity at start (client `agenda`, role service_registrar).
+              AGENDA_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              AGENDA_IDENTITY_INSECURE: "false"
+              AGENDA_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              AGENDA_CLIENT_ID: "agenda"
+              # Who belongs to a workspace: the workspace service, called on behalf of the user (token exchange of the
+              # client `agenda`, policy agenda -> workspace, max depth 2); the members of a workspace are read as the service itself
+              # (role workspace_directory_reader) to address the reminders.
+              AGENDA_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              AGENDA_WORKSPACE_INSECURE: "false"
+              AGENDA_WORKSPACE_AUDIENCE: "workspace"
+              # Finance (the money app): the events of the expenses written for the cost of a history entry, read as the
+              # service itself (client `agenda`, role finance_event_reader); a voided expense is shown as removed.
+              AGENDA_FINANCE_ADDR: "finance.application.svc.cluster.local:9090"
+              AGENDA_FINANCE_INSECURE: "false"
+              AGENDA_FINANCE_AUDIENCE: "finance"
+              # The reminders (event type agenda.reminder) go through courier: a ServiceAccount token (courier-token volume of the
+              # chart), and the caller `application:agenda` is listed in COURIER_AUTH_ALLOWED of courier.yaml. Links point to the web app.
+              AGENDA_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              AGENDA_COURIER_INSECURE: "false"
+              AGENDA_WEB_ORIGIN: "https://agenda.staging.example.com"
+              # Files of the records (receipts, photos): a Cloudflare R2 bucket; the browser uploads and downloads directly with presigned links,
+              # so the bucket needs a CORS rule for AGENDA_WEB_ORIGIN (GET, PUT, HEAD; header Content-Type; expose ETag). Without the bucket the records work, without files.
+              AGENDA_STORAGE_ENDPOINT: "https://fc0bc8b97ce48b949164fa5d0875513c.r2.cloudflarestorage.com"
+              AGENDA_STORAGE_REGION: "auto"
+              AGENDA_STORAGE_BUCKET: "agenda-staging"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "agenda"
+              POSTGRES_USER: "agenda-user-rw"
+              # TLS: certificate infra-services/staging/certificates/agenda.yaml
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secret, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-agenda-rw-credentials
+              key: password
+            - name: AGENDA_CLIENT_SECRET
+              secretName: agenda-client
+              key: secret
+            - name: AGENDA_STORAGE_ACCESS_KEY_ID
+              secretName: agenda-storage
+              key: access-key-id
+            - name: AGENDA_STORAGE_SECRET_ACCESS_KEY
+              secretName: agenda-storage
+              key: secret-access-key
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 3
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

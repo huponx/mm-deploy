@@ -37,6 +37,7 @@ spec:
                 - application:finance
                 - application:billing
                 - application:library
+                - application:agenda
                 - application:integration
                 - application:chess
                 - application:chess-worker

@@ -69,6 +69,7 @@ spec:
                 https://bill.momofamily.top
                 https://reader.momofamily.top
                 https://rubik.momofamily.top
+                https://agenda.momofamily.top
                 https://admin.momofamily.top
               GATEKEEPER_IDENTITY_ISSUER: "https://auth.momofamily.top"
               GATEKEEPER_CLIENT_ID: "gatekeeper"
