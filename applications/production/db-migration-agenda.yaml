@@ -1,0 +1,43 @@
+# ArgoCD Application: db-migration-agenda (production), Flyway migrations of the database `agenda` run as a Sync hook Job.
+# Chart and image are the same as the other db-migration-* Applications (one image holds the migrations of all services,
+# folder migrations/<service>); this Job applies only /flyway/migrations/agenda to the database `agenda` as `agenda-user-migration`
+# (owner, DDL). flyway_schema_history lives in that database. targetRevision of the 9 files moves together: the deployment PR of the db-migration
+# CI bumps all of them (file: applications/{env}/{app}-*.yaml). The Jobs do not depend on each other, so they all run in the same sync waves.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: db-migration-agenda
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: db-migration
+    targetRevision: "v2026.12.17-release-057a219"
+    helm:
+      releaseName: db-migration-agenda
+      valuesObject:
+        migration:
+          config:
+            data:
+              FLYWAY_URL: "jdbc:postgresql://postgres-external.infrastructure.svc.cluster.local:5432/agenda"
+              FLYWAY_LOCATIONS: "filesystem:/flyway/migrations/agenda"
+              FLYWAY_USER: "agenda-user-migration"
+              FLYWAY_CONNECT_RETRIES: "5"
+          # Existing Secret (managed by mm-ansible, never in git): the owner role of the database `agenda`.
+          secrets:
+            - name: FLYWAY_PASSWORD
+              secretName: postgres-agenda-migration-credentials
+              key: password
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
