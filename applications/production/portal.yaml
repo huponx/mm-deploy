@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: portal
-    targetRevision: "v2026.12.30-release-200f78b"
+    targetRevision: "v2026.12.31-release-1781cc8"
     helm:
       releaseName: portal
       valuesObject:
