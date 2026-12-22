@@ -30,6 +30,8 @@ spec:
                 PORTAL_URL: "https://dev.example.com"
                 # a history entry written to the money app links to it
                 MONEY_URL: "https://money.dev.example.com"
+                # the bucket of the record files (presigned uploads and downloads): the CSP of the image allows this origin
+                STORAGE_BASE: "https://agenda.fc0bc8b97ce48b949164fa5d0875513c.r2.cloudflarestorage.com"
           ingress:
             enabled: true
             host: "agenda.dev.example.com"
