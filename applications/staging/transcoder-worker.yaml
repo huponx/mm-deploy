@@ -1,0 +1,44 @@
+# ArgoCD Application: transcoder-worker (staging), ffmpeg on the jobs of transcoder.yaml; same directory of the node and
+# same database. No ingress, no Service: nobody calls it. Without it no video is ever finished.
+# Placeholder revision 0.0.0: replace it with a version that exists in oci://ghcr.io/huponx/charts/transcoder-worker.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: transcoder-worker
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: transcoder-worker
+    targetRevision: "v2026.12.1-release-5682f37"
+    helm:
+      releaseName: transcoder-worker
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "staging"
+              SERVICE_NAME: "transcoder-worker"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "transcoder"
+              POSTGRES_USER: "transcoder-user-rw"
+              # where results may be written: the bucket of timeline (the host of its signed links)
+              TRANSCODER_OUTPUT_HOSTS: "timeline-staging.fc0bc8b97ce48b949164fa5d0875513c.r2.cloudflarestorage.com"
+          # Existing Secrets, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-transcoder-rw-credentials
+              key: password
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
