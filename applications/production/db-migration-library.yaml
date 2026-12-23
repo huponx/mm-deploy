@@ -15,7 +15,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: db-migration
-    targetRevision: "v2026.12.17-release-057a219"
+    targetRevision: "v2026.12.18-release-9163da5"
     helm:
       releaseName: db-migration-library
       valuesObject:
