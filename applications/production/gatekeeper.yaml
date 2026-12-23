@@ -54,6 +54,8 @@ spec:
               insecure: false
             agenda:
               insecure: false
+            timeline:
+              insecure: false
         application:
           config:
             data:
@@ -72,6 +74,7 @@ spec:
                 https://reader.momofamily.top
                 https://rubik.momofamily.top
                 https://agenda.momofamily.top
+                https://timeline.momofamily.top
                 https://admin.momofamily.top
               GATEKEEPER_IDENTITY_ISSUER: "https://auth.momofamily.top"
               GATEKEEPER_CLIENT_ID: "gatekeeper"
