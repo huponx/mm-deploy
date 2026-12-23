@@ -1,0 +1,97 @@
+# ArgoCD Application: timeline (staging), gRPC service of the life timeline: the moments of a person with photos and documents, shared per timeline or per event and, when the owner asks, through public links. The web app is timeline-web.yaml.
+# Needs the Secret `timeline-storage` (R2 token) and the private bucket named below (no CORS rule: only this service reads and writes it). Deploy courier BEFORE timeline (event type timeline.shared) and the identity setup before both (client `timeline`).
+# Chart and image are published to ghcr.io by the timeline CI/CD; targetRevision is updated by its deployment PRs.
+# Placeholder revision 0.0.0: there is no release yet, replace it with a version that exists in oci://ghcr.io/huponx/charts/timeline (the first deployment PR does).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: timeline
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: timeline
+    targetRevision: "v2026.12.1-release-61f2c7c"
+    helm:
+      releaseName: timeline
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "staging"
+              SERVICE_NAME: "timeline"
+              # Callers send a token that identity issued for the audience `timeline` (policy gatekeeper -> timeline).
+              TIMELINE_ISSUER: "https://auth.staging.example.com"
+              TIMELINE_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              TIMELINE_AUTH_AUDIENCE: "timeline"
+              # Permissions (role service_registrar), e-mail lookup (user_directory) and deleted accounts (identity_user_purger).
+              TIMELINE_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              TIMELINE_IDENTITY_INSECURE: "false"
+              TIMELINE_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              TIMELINE_CLIENT_ID: "timeline"
+              # The families a timeline can be shared with (token exchange timeline -> workspace; role workspace_directory_reader).
+              TIMELINE_WORKSPACE_ADDR: "workspace.application.svc.cluster.local:9090"
+              TIMELINE_WORKSPACE_INSECURE: "false"
+              TIMELINE_WORKSPACE_AUDIENCE: "workspace"
+              # Audit trail of sharing and deletions (role audit_recorder).
+              TIMELINE_AUDIT_ADDR: "audit.application.svc.cluster.local:9090"
+              TIMELINE_AUDIT_INSECURE: "false"
+              TIMELINE_AUDIT_AUDIENCE: "audit"
+              # Sharing notices (timeline.shared) through courier: `application:timeline` is in COURIER_AUTH_ALLOWED of courier.yaml.
+              TIMELINE_COURIER_TARGET: "courier.application.svc.cluster.local:9090"
+              TIMELINE_COURIER_INSECURE: "false"
+              TIMELINE_WEB_ORIGIN: "https://timeline.staging.example.com"
+              # Photos and documents: a PRIVATE Cloudflare R2 bucket.
+              TIMELINE_STORAGE_ENDPOINT: "https://fc0bc8b97ce48b949164fa5d0875513c.r2.cloudflarestorage.com"
+              TIMELINE_STORAGE_REGION: "auto"
+              TIMELINE_STORAGE_BUCKET: "timeline-staging"
+              # Videos: the transcoder cuts and compresses them (token exchange timeline -> transcoder, role transcoder_client);
+              # the browser uploads to it (transcoder.yaml). Deploy it before this.
+              TIMELINE_TRANSCODER_ADDR: "transcoder.application.svc.cluster.local:9090"
+              TIMELINE_TRANSCODER_INSECURE: "false"
+              TIMELINE_TRANSCODER_AUDIENCE: "transcoder"
+              # the longest part that is kept (1s-60s, 0 = no videos), its short side (480, 720, 1080) and the largest original
+              TIMELINE_VIDEO_MAX_DURATION: "6s"
+              TIMELINE_VIDEO_RESOLUTION: "720"
+              TIMELINE_VIDEO_MAX_UPLOAD_BYTES: "524288000"
+              TIMELINE_AUDIO_MAX_DURATION: "60m"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "timeline"
+              POSTGRES_USER: "timeline-user-rw"
+              # TLS: certificate infra-services/staging/certificates/timeline.yaml
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secrets, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-timeline-rw-credentials
+              key: password
+            - name: TIMELINE_CLIENT_SECRET
+              secretName: timeline-client
+              key: secret
+            - name: TIMELINE_STORAGE_ACCESS_KEY_ID
+              secretName: timeline-storage
+              key: access-key-id
+            - name: TIMELINE_STORAGE_SECRET_ACCESS_KEY
+              secretName: timeline-storage
+              key: secret-access-key
+          autoscaling:
+            enabled: false
+            minReplicas: 1
+            maxReplicas: 3
+          pdb:
+            enabled: false
+            minAvailable: 50%
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
