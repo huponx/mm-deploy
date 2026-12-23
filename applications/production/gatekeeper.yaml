@@ -20,7 +20,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: gatekeeper
-    targetRevision: "v2026.12.18-release-aba1fd8"
+    targetRevision: "v2026.12.19-release-4bb911a"
     helm:
       releaseName: gatekeeper
       valuesObject:
