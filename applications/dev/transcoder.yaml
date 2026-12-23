@@ -1,0 +1,73 @@
+# ArgoCD Application: transcoder (dev), the shared video service: jobs of other services (gRPC) and the uploads of
+# browsers (https://transcoder-api.dev.example.com). ffmpeg runs in transcoder-worker.yaml.
+# Needs, outside this repository: /data/transcoder on the node (mm-ansible, tag `hotpath`), the Secrets `transcoder-client`,
+# `transcoder-signing-key` and the database credentials (mm-ansible, tags `secrets` and `postgres_users`), the client
+# `transcoder` of identity (identity.yaml), db-migration-transcoder.yaml, the certificate
+# infra-services/dev/certificates/transcoder.yaml and the DNS name. Deploy it before timeline.
+# Placeholder revision 0.0.0: replace it with a version that exists in oci://ghcr.io/huponx/charts/transcoder.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: transcoder
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/huponx/charts
+    chart: transcoder
+    targetRevision: "1.20261223.1-main-4da1d32"
+    helm:
+      releaseName: transcoder
+      valuesObject:
+        application:
+          config:
+            data:
+              ENV: "dev"
+              SERVICE_NAME: "transcoder"
+              TRANSCODER_ISSUER: "https://auth.dev.example.com"
+              TRANSCODER_JWKS_URL: "https://identity.application.svc.cluster.local:8443/.well-known/jwks.json"
+              TRANSCODER_TOKEN_URL: "https://identity.application.svc.cluster.local:8443/oauth2/token"
+              TRANSCODER_CLIENT_ID: "transcoder"
+              TRANSCODER_IDENTITY_ADDR: "identity.application.svc.cluster.local:9090"
+              TRANSCODER_IDENTITY_INSECURE: "false"
+              TRANSCODER_PUBLIC_URL: "https://transcoder-api.dev.example.com"
+              TRANSCODER_CORS_ORIGINS: "https://timeline.dev.example.com"
+              POSTGRES_HOST: "postgres-external.infrastructure.svc.cluster.local"
+              POSTGRES_DB: "transcoder"
+              POSTGRES_USER: "transcoder-user-rw"
+              # where results may be written: the bucket of timeline (the host of its signed links)
+              TRANSCODER_OUTPUT_HOSTS: "timeline-dev.fc0bc8b97ce48b949164fa5d0875513c.r2.cloudflarestorage.com"
+              GRPC_TLS_CERT_FILE: "/var/run/tls/tls.crt"
+              GRPC_TLS_KEY_FILE: "/var/run/tls/tls.key"
+          # Existing Secrets, never in git (mm-ansible `k8s_secrets`).
+          secrets:
+            - name: POSTGRES_PASSWORD
+              secretName: postgres-transcoder-rw-credentials
+              key: password
+            - name: TRANSCODER_CLIENT_SECRET
+              secretName: transcoder-client
+              key: secret
+            # HMAC key of the upload and preview links
+            - name: TRANSCODER_SIGNING_KEY
+              secretName: transcoder-signing-key
+              key: key
+          # The HTTP plane only; gRPC is never exposed.
+          ingress:
+            enabled: true
+            host: "transcoder-api.dev.example.com"
+            tls: true
+            tlsSecretName: "transcoder-api-tls"
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
+  destination:
+    name: in-cluster
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
