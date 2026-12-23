@@ -38,6 +38,7 @@ spec:
                 - application:billing
                 - application:library
                 - application:agenda
+                - application:timeline
                 - application:integration
                 - application:chess
                 - application:chess-worker

@@ -65,6 +65,9 @@ spec:
             agenda:
               target: "agenda.application.svc.cluster.local:9090"
               insecure: false
+            timeline:
+              target: "timeline.application.svc.cluster.local:9090"
+              insecure: false
         application:
           config:
             data:
@@ -83,6 +86,7 @@ spec:
                 https://reader.staging.example.com
                 https://rubik.staging.example.com
                 https://agenda.staging.example.com
+                https://timeline.staging.example.com
                 https://admin.staging.example.com
               GATEKEEPER_IDENTITY_ISSUER: "https://auth.staging.example.com"
               GATEKEEPER_CLIENT_ID: "gatekeeper"
