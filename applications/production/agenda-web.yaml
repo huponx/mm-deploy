@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: agenda-web
-    targetRevision: "v2026.12.32-release-bfd9ffc"
+    targetRevision: "v2026.12.33-release-ad78f69"
     helm:
       releaseName: agenda-web
       valuesObject:
