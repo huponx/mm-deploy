@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: money
-    targetRevision: "v2026.12.34-release-525fa7f"
+    targetRevision: "v2026.12.35-release-1c94069"
     helm:
       releaseName: money
       valuesObject:
