@@ -35,7 +35,7 @@ spec:
                 # where pictures and pieces of videos are kept once read: "memory" (gone on reload) or "disk" (a week, emptied on sign out)
                 MEDIA_CACHE: "memory"
                 # how long somebody stops on an event (ms) before its files are read ahead
-                MEDIA_PREFETCH_DELAY_MS: "800"
+                MEDIA_PREFETCH_DELAY_MS: "300"
           ingress:
             enabled: true
             host: "timeline.momofamily.top"
