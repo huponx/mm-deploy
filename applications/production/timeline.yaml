@@ -54,7 +54,7 @@ spec:
               TIMELINE_TRANSCODER_INSECURE: "false"
               TIMELINE_TRANSCODER_AUDIENCE: "transcoder"
               # the longest part that is kept (1s-60s, 0 = no videos), its short side (480, 720, 1080) and the largest original
-              TIMELINE_VIDEO_MAX_DURATION: "6s"
+              TIMELINE_VIDEO_MAX_DURATION: "60s"
               TIMELINE_VIDEO_RESOLUTION: "720"
               TIMELINE_VIDEO_MAX_UPLOAD_BYTES: "524288000"
               TIMELINE_AUDIO_MAX_DURATION: "60m"
