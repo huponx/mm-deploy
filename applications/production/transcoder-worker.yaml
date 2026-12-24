@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: transcoder-worker
-    targetRevision: "v2026.12.1-release-5682f37"
+    targetRevision: "v2026.12.2-release-3982c81"
     helm:
       releaseName: transcoder-worker
       valuesObject:
