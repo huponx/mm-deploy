@@ -17,7 +17,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: timeline-web
-    targetRevision: "v2026.12.43-release-b728ec9"
+    targetRevision: "v2026.12.44-release-d330b8b"
     helm:
       releaseName: timeline-web
       valuesObject:
