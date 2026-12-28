@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: ghcr.io/huponx/charts
     chart: utilities
-    targetRevision: "v2026.12.1-release-aa335dc"
+    targetRevision: "v2026.12.2-release-50741c0"
     helm:
       releaseName: utilities
       valuesObject:
